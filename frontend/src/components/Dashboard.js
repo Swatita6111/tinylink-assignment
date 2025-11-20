@@ -8,6 +8,7 @@ import axios from 'axios';
 export default function Dashboard() {
     const [links, setLinks] = useState([]);
     const [serverStatus, setServerStatus] = useState('Checking...');
+    const [searchTerm, setSearchTerm] = useState('');
 
     const fetchLinks = async () => {
         const res = await api.get('/links');
@@ -59,12 +60,28 @@ export default function Dashboard() {
         return () => clearInterval(interval);
     }, []);
 
+    const filteredLinks = links.filter(link =>
+        link.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        link.originalUrl.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
     return (
         <div className="container mt-5">
             <h2 className="mb-4 text-center fw-bold" style={{ color: '#14b8a6', fontFamily: 'Arial, sans-serif' }}>
                 TinyLink Dashboard
             </h2>
-            <p style={{ fontWeight: 'bold' }}>Server status: {serverStatus}</p>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+                <p className="mb-0 fw-bold">Server status: {serverStatus}</p>
+
+                <input
+                    type="text"
+                    className="form-control rounded-pill shadow-sm"
+                    style={{ maxWidth: '300px' }}
+                    placeholder="Search by code or URL..."
+                    value={searchTerm}
+                    onChange={e => setSearchTerm(e.target.value)}
+                />
+            </div>
 
             {/* Link Form */}
             <div className="card shadow-sm mb-4 border-0 rounded-4">
@@ -87,7 +104,7 @@ export default function Dashboard() {
                         </tr>
                     </thead>
                     <tbody>
-                        {links.map(link => (
+                        {filteredLinks.map(link => (
                             <tr key={link.code}>
                                 <td className="fw-bold text-primary" style={{ padding: '12px' }}>{link.code}</td>
                                 <td className="text-truncate" style={{ maxWidth: '200px', padding: '12px' }}>
@@ -96,11 +113,7 @@ export default function Dashboard() {
                                 <td style={{ padding: '12px' }}>
                                     <button
                                         className="btn px-3 py-1"
-                                        style={{
-                                            backgroundColor: '#14b8a6',
-                                            color: 'white',
-                                            transition: '0.3s',
-                                        }}
+                                        style={{ backgroundColor: '#14b8a6', color: 'white', transition: '0.3s' }}
                                         onClick={async () => {
                                             try {
                                                 const res = await api.get(`/links/click/${link.code}`);
@@ -119,20 +132,15 @@ export default function Dashboard() {
                                 <td className="text-success fw-bold" style={{ padding: '12px' }}>{link.clicks}</td>
                                 <td style={{ padding: '12px' }}>{link.lastClicked ? new Date(link.lastClicked).toLocaleString() : '-'}</td>
                                 <td style={{ padding: '12px' }}>
-                                    <button
-                                        className="btn btn-danger px-3 py-1"
-                                        onClick={() => deleteLink(link.code)}
-                                    >
-                                        Delete
-                                    </button>
+                                    <button className="btn btn-danger px-3 py-1" onClick={() => deleteLink(link.code)}>Delete</button>
                                 </td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
 
-                {links.length === 0 && (
-                    <p className="text-center text-muted fst-italic mt-3">No links created yet.</p>
+                {filteredLinks.length === 0 && (
+                    <p className="text-center text-muted fst-italic mt-3">No links found.</p>
                 )}
             </div>
         </div>
